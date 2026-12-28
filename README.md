@@ -1,16 +1,16 @@
 # Product Recommendation Prediction (PySpark & Spark ML)
 
-End-to-end **distributed clickstream classification pipeline** built with **Apache Spark (PySpark)** and **Spark MLlib** to predict whether an e-commerce browsing session ends in a purchase (`Revenue = True`).
+End-to-end **distributed clickstream classification pipeline** built with **Apache Spark (PySpark)** and **Spark MLlib** to predict whether an e-commerce browsing session ends in a purchase (`Revenue = True`), paired with an interactive **React + TypeScript** analytics dashboard.
 
 Developed for **INT315: Cluster Computing** at Lovely Professional University (Valle Vamshi Krishna Yadav / `Vamshi Krishna`, Reg. No. `12308678`).
 
 ---
 
-## Live Interactive Dashboard
-Once deployed via **GitHub Pages** (`docs/` folder on `main`), view the interactive dashboard at:  
-`https://vamshikrishnavalle-star.github.io/pyspark-product-recommendation-prediction/`
+## Live Dashboards
 
-*(Static snapshot: [`assets/original_dashboard.png`](assets/original_dashboard.png))*
+- **React + TypeScript Dashboard (Vercel):** https://rapid-iodine-2nl9srr.tmp.now *(claim / permanent `.vercel.app` link can be updated once linked in Vercel)*
+- **Static Interactive Dashboard (GitHub Pages):** https://vamshikrishnavalle-star.github.io/pyspark-product-recommendation-prediction/
+- **Original INT315 Dashboard Snapshot:** [`assets/original_dashboard.png`](assets/original_dashboard.png)
 
 ---
 
@@ -24,6 +24,7 @@ Once deployed via **GitHub Pages** (`docs/` folder on `main`), view the interact
 | **Accuracy** | **`87.6%`** | Beats majority-class baseline (`83.8%`) |
 | **Precision (Purchase = 1)** | **`70.2%`** | `236 / (236 + 100)` |
 | **Recall (Purchase = 1)** | **`40.8%`** | `236 / (236 + 342)` |
+| **F1-Score (Purchase = 1)** | **`51.6%`** | Computed from test confusion matrix |
 
 ### Confusion Matrix (Logistic Regression, Threshold = `0.5`)
 | | Predicted: No Buy (`0`) | Predicted: Buy (`1`) |
@@ -33,7 +34,7 @@ Once deployed via **GitHub Pages** (`docs/` folder on `main`), view the interact
 
 ---
 
-## Pipeline Architecture
+## PySpark Pipeline Architecture
 1. **Ingest (`spark.read.csv`):** Load `data/online_shoppers_intention.csv` with schema inference.
 2. **Clean (`dropna`, `dropDuplicates`):** Remove incomplete and repeated clickstream sessions.
 3. **Feature Engineering:** Derive dominant `PageCategory` (`Product_Pages`, `Account_Pages`, `Informational_Pages`, `No_Engagement`) from browsing duration columns.
@@ -46,20 +47,33 @@ Once deployed via **GitHub Pages** (`docs/` folder on `main`), view the interact
 
 ## How to Run Locally
 
+### 1. PySpark Pipeline
 ```bash
 pip install -r requirements.txt
 python src/project41.py
 ```
 
-Custom paths:
+### 2. React + TypeScript Dashboard
 ```bash
-python src/project41.py --data data/online_shoppers_intention.csv --out outputs
+cd dashboard
+npm install
+npm run dev       # Local development server
+npm run build     # Production build -> dashboard/dist
 ```
+
+*(To deploy permanently on Vercel from GitHub: import this repo in Vercel, set **Root Directory** to `dashboard`, Framework **Vite**, Build Command `npm run build`, Output Directory `dist`.)*
 
 ---
 
 ## Repository Structure
 ```text
+├── dashboard/                          # React + TypeScript + Vite + Recharts dashboard
+│   ├── src/
+│   │   ├── App.tsx                     # Tabbed interactive analytics UI
+│   │   ├── data/metrics.ts             # Verified metrics & dataset aggregations
+│   │   └── index.css                   # Responsive styling
+│   ├── vercel.json                     # Vercel Vite config
+│   └── package.json
 ├── data/
 │   └── online_shoppers_intention.csv   # UCI clickstream dataset
 ├── src/
@@ -67,7 +81,7 @@ python src/project41.py --data data/online_shoppers_intention.csv --out outputs
 ├── outputs/
 │   └── metrics_summary.json            # Exact aggregated metrics & dataset stats
 ├── docs/
-│   └── index.html                      # Interactive dashboard (GitHub Pages ready)
+│   └── index.html                      # GitHub Pages static dashboard
 ├── assets/
 │   └── original_dashboard.png          # Original INT315 dashboard snapshot
 ├── requirements.txt
