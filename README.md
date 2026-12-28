@@ -8,7 +8,7 @@ Developed for **INT315: Cluster Computing** at Lovely Professional University (V
 
 ## Live Dashboards
 
-- **React + TypeScript Dashboard (Vercel):** https://rapid-iodine-2nl9srr.tmp.now *(claim / permanent `.vercel.app` link can be updated once linked in Vercel)*
+- **React + TypeScript Dashboard (Vercel):** https://pyspark-product-recommendation-prediction.vercel.app/
 - **Static Interactive Dashboard (GitHub Pages):** https://vamshikrishnavalle-star.github.io/pyspark-product-recommendation-prediction/
 - **Original INT315 Dashboard Snapshot:** [`assets/original_dashboard.png`](assets/original_dashboard.png)
 
