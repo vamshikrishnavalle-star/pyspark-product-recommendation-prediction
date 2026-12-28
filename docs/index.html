@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Recommendation Prediction — PySpark &amp; Spark ML Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-2: #ea580c;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      padding: 20px;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      border-radius: 14px;
+      padding: 22px 26px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
+    header p { font-size: 0.88rem; color: #cbd5e1; margin-top: 4px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 1.55rem; font-weight: 800; color: var(--ink); margin-top: 2px; }
+    .kpi .sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card h2 { font-size: 0.98rem; font-weight: 700; margin-bottom: 2px; }
+    .card .hint { font-size: 0.77rem; color: var(--muted); margin-bottom: 12px; }
+    .cm {
+      display: grid;
+      grid-template-columns: 95px 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+      text-align: center;
+      margin-top: 10px;
+    }
+    .cm-head { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .cm-cell {
+      border-radius: 10px;
+      padding: 18px 10px;
+      font-weight: 800;
+      font-size: 1.25rem;
+    }
+    .cm-tn { background: #1d4ed8; color: #fff; }
+    .cm-tp { background: #bfdbfe; color: #1e3a8a; }
+    .cm-fp { background: #dbeafe; color: #1e3a8a; }
+    .cm-fn { background: #93c5fd; color: #0f172a; }
+    .cm-cell small { display: block; font-size: 0.72rem; font-weight: 600; opacity: 0.9; margin-top: 2px; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 18px;
+      padding: 12px;
+    }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Product Recommendation Prediction — PySpark Dashboard</h1>
+      <p>UCI Online Shoppers Purchasing Intention (12,330 raw → 12,205 cleaned sessions) · Spark ML Logistic Regression</p>
+    </div>
+    <div class="badges">
+      <span class="badge">Apache Spark / PySpark</span>
+      <span class="badge">Spark MLlib</span>
+      <span class="badge">Logistic Regression</span>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">Sessions Analysed</div><div class="val" id="k-clean">-</div><div class="sub">After dropna &amp; dedup</div></div>
+    <div class="kpi"><div class="label">Overall Purchase Rate</div><div class="val" id="k-rate">-</div><div class="sub">Class imbalance target</div></div>
+    <div class="kpi"><div class="label">Accuracy (Test Set)</div><div class="val" id="k-acc">-</div><div class="sub">Baseline no-buy: 83.8%</div></div>
+    <div class="kpi"><div class="label">Precision (Class 1)</div><div class="val" id="k-prec">-</div><div class="sub">TP / (TP + FP)</div></div>
+    <div class="kpi"><div class="label">Recall (Class 1)</div><div class="val" id="k-rec">-</div><div class="sub">TP / (TP + FN)</div></div>
+    <div class="kpi"><div class="label">Test Sessions</div><div class="val" id="k-test">-</div><div class="sub">70 / 30 randomSplit(42)</div></div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>Predicted vs Actual Purchase Rate by Product Category</h2>
+      <div class="hint">Held-out test set (n = 3,560 sessions) — Logistic Regression (threshold = 0.5)</div>
+      <canvas id="catChart" height="190"></canvas>
+    </div>
+    <div class="card">
+      <h2>Actual Purchase Rate by Month (All Cleaned Sessions)</h2>
+      <div class="hint">Note: January and April are absent from the UCI dataset</div>
+      <canvas id="monthChart" height="190"></canvas>
+    </div>
+  </section>
+
+  <section class="grid-3">
+    <div class="card">
+      <h2>Purchase Rate by Visitor Type</h2>
+      <div class="hint">New vs Returning vs Other visitors</div>
+      <canvas id="visitorChart" height="210"></canvas>
+    </div>
+    <div class="card">
+      <h2>Purchase Rate by Operating System (n ≥ 75)</h2>
+      <div class="hint">Device OS code from clickstream logs</div>
+      <canvas id="osChart" height="210"></canvas>
+    </div>
+    <div class="card">
+      <h2>Confusion Matrix (Test Set)</h2>
+      <div class="hint">Logistic Regression predictions at threshold = 0.5</div>
+      <div class="cm">
+        <div></div>
+        <div class="cm-head">Predicted: No Buy</div>
+        <div class="cm-head">Predicted: Buy</div>
+
+        <div class="cm-head">Actual: No Buy</div>
+        <div class="cm-cell cm-tn">2,882<small>True Negative</small></div>
+        <div class="cm-cell cm-fp">100<small>False Positive</small></div>
+
+        <div class="cm-head">Actual: Buy</div>
+        <div class="cm-cell cm-fn">342<small>False Negative</small></div>
+        <div class="cm-cell cm-tp">236<small>True Positive</small></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Built by <strong>Valle Vamshi Krishna Yadav</strong> (B.Tech CSE, Data Science Minor — LPU) ·
+    <a href="https://github.com/vamshikrishnavalle-star/pyspark-product-recommendation-prediction" target="_blank" rel="noopener">View Source Code on GitHub</a>
+  </footer>
+</div>
+
+<script>
+  const DATA = {"raw_rows": 12330, "clean_rows": 12205, "overall_purchase_rate_pct": 15.6, "total_purchases": 1908, "model_metrics": {"framework": "PySpark 3.5.9 (Spark ML)", "algorithm": "Logistic Regression (threshold = 0.5)", "train_rows": 8645, "test_rows": 3560, "accuracy_pct": 87.6, "precision_pct": 70.2, "recall_pct": 40.8, "baseline_no_buy_accuracy_pct": 83.8, "confusion_matrix": {"tn": 2882, "fp": 100, "fn": 342, "tp": 236}, "test_by_category": [{"category": "Product Pages", "n": 3257, "actual_pct": 17.0, "predicted_pct": 10.1}, {"category": "No Engagement", "n": 149, "actual_pct": 0.0, "predicted_pct": 0.0}, {"category": "Account Pages", "n": 125, "actual_pct": 16.8, "predicted_pct": 4.8}, {"category": "Informational Pages", "n": 29, "actual_pct": 13.8, "predicted_pct": 6.9}]}, "by_month": [{"month": "Feb", "n": 181, "rate_pct": 1.7}, {"month": "Mar", "n": 1860, "rate_pct": 10.3}, {"month": "May", "n": 3329, "rate_pct": 11.0}, {"month": "June", "n": 285, "rate_pct": 10.2}, {"month": "Jul", "n": 432, "rate_pct": 15.3}, {"month": "Aug", "n": 433, "rate_pct": 17.6}, {"month": "Sep", "n": 448, "rate_pct": 19.2}, {"month": "Oct", "n": 549, "rate_pct": 20.9}, {"month": "Nov", "n": 2982, "rate_pct": 25.5}, {"month": "Dec", "n": 1706, "rate_pct": 12.7}], "by_visitor": [{"visitor": "Returning Visitor", "n": 10431, "rate_pct": 14.1}, {"visitor": "New Visitor", "n": 1693, "rate_pct": 24.9}, {"visitor": "Other", "n": 81, "rate_pct": 19.8}], "by_os": [{"os": "OS 1", "n": 2549, "rate_pct": 14.9}, {"os": "OS 2", "n": 6541, "rate_pct": 17.7}, {"os": "OS 3", "n": 2530, "rate_pct": 10.6}, {"os": "OS 4", "n": 478, "rate_pct": 17.8}, {"os": "OS 8", "n": 75, "rate_pct": 22.7}], "by_category_all": [{"category": "Product Pages", "n": 11103, "rate_pct": 16.5}, {"category": "No Engagement", "n": 595, "rate_pct": 0.5}, {"category": "Account Pages", "n": 426, "rate_pct": 14.8}, {"category": "Informational Pages", "n": 81, "rate_pct": 13.6}]};
+  document.getElementById('k-clean').textContent = DATA.clean_rows.toLocaleString();
+  document.getElementById('k-rate').textContent = DATA.overall_purchase_rate_pct + '%';
+  document.getElementById('k-acc').textContent = DATA.model_metrics.accuracy_pct + '%';
+  document.getElementById('k-prec').textContent = DATA.model_metrics.precision_pct + '%';
+  document.getElementById('k-rec').textContent = DATA.model_metrics.recall_pct + '%';
+  document.getElementById('k-test').textContent = DATA.model_metrics.test_rows.toLocaleString();
+
+  new Chart(document.getElementById('catChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.model_metrics.test_by_category.map(d => `${d.category} (n=${d.n.toLocaleString()})`),
+      datasets: [
+        { label: 'Actual (%)', data: DATA.model_metrics.test_by_category.map(d => d.actual_pct), backgroundColor: '#1d4ed8', borderRadius: 6 },
+        { label: 'Predicted (%)', data: DATA.model_metrics.test_by_category.map(d => d.predicted_pct), backgroundColor: '#ea580c', borderRadius: 6 }
+      ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'Purchase rate (%)' } } } }
+  });
+
+  new Chart(document.getElementById('monthChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.by_month.map(d => d.month),
+      datasets: [{ label: 'Purchase Rate (%)', data: DATA.by_month.map(d => d.rate_pct), backgroundColor: '#2563eb', borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'Purchase rate (%)' } } } }
+  });
+
+  new Chart(document.getElementById('visitorChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.by_visitor.map(d => `${d.visitor} (n=${d.n.toLocaleString()})`),
+      datasets: [{ label: 'Purchase Rate (%)', data: DATA.by_visitor.map(d => d.rate_pct), backgroundColor: '#0284c7', borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 30 } } }
+  });
+
+  new Chart(document.getElementById('osChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.by_os.map(d => `${d.os} (n=${d.n.toLocaleString()})`),
+      datasets: [{ label: 'Purchase Rate (%)', data: DATA.by_os.map(d => d.rate_pct), backgroundColor: '#1d4ed8', borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 30 } } }
+  });
+</script>
+</body>
+</html>
